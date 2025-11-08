@@ -1,0 +1,43 @@
+<div class="popup-backdrop">
+  <div class="popup">
+    <h3>{{ task?.id ? 'Edit Task' : 'Create Task' }}</h3>
+    <form [formGroup]="taskForm" (ngSubmit)="saveTask()">
+      <div class="mb-2">
+        <label>Title</label>
+        <input formControlName="title" class="form-control" />
+        <div *ngIf="taskForm.get('title')?.touched && taskForm.get('title')?.invalid" class="text-danger">
+          Title is required
+        </div>
+      </div>
+
+      <div class="mb-2">
+        <label>Description</label>
+        <textarea formControlName="description" class="form-control"></textarea>
+        <div *ngIf="taskForm.get('description')?.touched && taskForm.get('description')?.invalid" class="text-danger">
+          Description is required
+        </div>
+      </div>
+
+      <div class="row mb-2">
+  <div class="col-md-6">
+    <label>Created Date & Time</label>
+    <input type="datetime-local" formControlName="createdAt" class="form-control" />
+  </div>
+  <div class="col-md-6">
+    <label>Due Date & Time</label>
+    <input type="datetime-local" formControlName="dueDate" class="form-control" />
+  </div>
+</div>
+
+      <div class="mb-2 form-check">
+        <input type="checkbox" formControlName="isCompleted" class="form-check-input" />
+        <label class="form-check-label">Completed</label>
+      </div>
+
+      <div class="text-end">
+        <button type="button" class="btn btn-secondary me-2" (click)="close()">Cancel</button>
+        <button type="submit" class="btn btn-primary">{{ task?.id ? 'Update' : 'Create' }}</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,174 @@
+<div *ngIf="spinner.loading$ | async" class="spinner-overlay">
+  <div class="spinner">⏳ Loading...</div>
+</div>
+
+<div class="container py-4">
+  <div class="card shadow-lg border-0 rounded-4">
+    <div class="card-header bg-gradient text-white d-flex justify-content-between align-items-center"
+         style="background: linear-gradient(90deg, #007bff, #6610f2);">
+      <h3 class="mb-0 fw-bold">🗂 Task Management</h3>
+      <button class="btn btn-secondary btn-sm fw-semibold" (click)="openForm()">
+        <i class="fa fa-plus me-1"></i> Add Task
+      </button>
+    </div>
+
+    <div class="card-body">
+
+      <!-- Filter Section -->
+      <div class="filter-box p-3 rounded-3 mb-4 bg-light shadow-sm">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Search by Title</label>
+            <input type="text" [(ngModel)]="filterParams.title" class="form-control shadow-sm"
+                   placeholder="Type a title..." />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Status</label>
+            <select [(ngModel)]="filterParams.isCompleted" class="form-select shadow-sm">
+              <option [ngValue]="undefined">All</option>
+              <option [ngValue]="true">Completed</option>
+              <option [ngValue]="false">Not Completed</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Start Date</label>
+            <input type="date" [(ngModel)]="filterParams.startDate" class="form-control shadow-sm" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">End Date</label>
+            <input type="date" [(ngModel)]="filterParams.endDate" class="form-control shadow-sm" />
+          </div>
+
+          <div class="col-md-3 d-flex justify-content-end">
+            <button class="btn btn-primary px-4 fw-semibold shadow-sm" (click)="loadTasks()">
+              <i class="fa fa-filter me-1"></i> Filter
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="loading" class="text-center text-secondary py-4">
+        <i class="fa fa-spinner fa-spin fa-2x"></i>
+        <p class="mt-2 fw-semibold">Loading tasks...</p>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="error" class="alert alert-danger shadow-sm">{{ error }}</div>
+
+      <!-- Task Table -->
+      <div *ngIf="!loading && tasks.length > 0" class="table-responsive mt-3">
+        <table class="table table-hover align-middle shadow-sm rounded-3 overflow-hidden">
+          <thead class="table-primary text-center">
+            <tr>
+              <th>Title</th>
+              <th>Description</th>
+              <th>Created Date</th>
+              <th>Due Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody class="text-center">
+            <tr *ngFor="let task of tasks" (click)="openTaskDetails(task)" style="cursor: pointer;">
+              <td class="fw-semibold">{{ task.title }}</td>
+              <td>{{ task.description | slice:0:50 }}{{ task.description.length > 50 ? '...' : '' }}</td>
+              <td>{{ task.createdAt }}</td>
+              <td>{{ task.dueDate }}</td>
+              <td>
+                <span class="badge rounded-pill px-3 py-2"
+                      [ngClass]="task.isCompleted ? 'bg-success' : 'bg-warning text-dark'">
+                  {{ task.isCompleted ? 'Completed' : 'Pending' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- No Tasks -->
+      <div *ngIf="tasks.length === 0" class="alert alert-info text-center shadow-sm mt-3">
+        <i class="fa fa-info-circle me-2"></i>No tasks found.
+      </div>
+
+      <!-- Pagination -->
+      <nav *ngIf="totalPages > 1" class="mt-4">
+        <ul class="pagination justify-content-center">
+          <li class="page-item" [class.disabled]="filterParams.pageNumber === 1">
+            <button class="page-link" (click)="changePage(filterParams.pageNumber - 1)">Previous</button>
+          </li>
+          <li class="page-item" *ngFor="let page of [].constructor(totalPages); let i = index"
+              [class.active]="filterParams.pageNumber === i + 1">
+            <button class="page-link" (click)="changePage(i + 1)">{{ i + 1 }}</button>
+          </li>
+          <li class="page-item" [class.disabled]="filterParams.pageNumber === totalPages">
+            <button class="page-link" (click)="changePage(filterParams.pageNumber + 1)">Next</button>
+          </li>
+        </ul>
+      </nav>
+
+    </div>
+  </div>
+</div>
+
+<!-- ---------------- Add/Edit Task Form Popup ---------------- -->
+<app-task-form
+  *ngIf="showForm"
+  [task]="selectedTask"
+  [formGroup]="taskForm"
+  (onSave)="onFormSave($event)"
+  (onClose)="onFormClose()">
+</app-task-form>
+
+<div class="overlay" *ngIf="showTaskDetails"></div>
+
+<div class="popup" *ngIf="showTaskDetails">
+  <div class="popup-content">
+    <div class="popup-header">
+      <h4>Task Details</h4>
+      <button class="btn-close" (click)="closeTaskDetails()"></button>
+    </div>
+
+    <div class="popup-body">
+      <form [formGroup]="taskForm">
+        <div class="form-group mb-2">
+          <label>Title</label>
+          <input type="text" formControlName="title" [readonly]="!isEditing" class="form-control" />
+           <div *ngIf="taskForm.get('title')?.touched && taskForm.get('title')?.invalid" class="text-danger">Title is required</div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label>Description</label>
+          <textarea formControlName="description" [readonly]="!isEditing" class="form-control" rows="3"></textarea>
+           <div *ngIf="taskForm.get('description')?.touched && taskForm.get('description')?.invalid" class="text-danger">
+            Description is required</div>
+        </div>
+
+        <div class="row mb-2">
+          <div class="col-md-6">
+            <label>Created Date</label>
+            <input type="date" formControlName="createdAt" [readonly]="!isEditing" class="form-control" />
+          </div>
+          <div class="col-md-6">
+            <label>Due Date</label>
+            <input type="date" formControlName="dueDate" [readonly]="!isEditing" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-check mb-2">
+          <input type="checkbox" formControlName="isCompleted" [disabled]="!isEditing" class="form-check-input" />
+          <label class="form-check-label">Completed</label>
+        </div>
+      </form>
+    </div>
+
+    <div class="popup-footer">
+      <button *ngIf="!isEditing" class="btn btn-warning" (click)="enableEdit()">Edit</button>
+      <button *ngIf="isEditing" class="btn btn-success" (click)="saveEdit()">Save</button>
+      <button class="btn btn-danger" (click)="deleteTask(selectedTask?.id!)">Delete</button>
+      <button class="btn btn-secondary" (click)="closeTaskDetails()">Close</button>
+    </div>
+  </div>
+</div>

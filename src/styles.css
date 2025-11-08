@@ -1,1 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --primary: #313647;
+  --secondary: #435663;
+  --accent: #A3B087;
+  --light-bg: #FFF8D4;
+  --page-bg: #f9f9ef;
+  --text-dark: #313647;
+  --text-light: #FFF8D4;
+}
